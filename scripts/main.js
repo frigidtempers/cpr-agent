@@ -1,6 +1,7 @@
 import { MODULE_ID, STORE_ID, CATALOG, appId, priceOf, resetItemIndex } from "./catalog.js";
 import { initServer, getSocket, installedOn } from "./server.js";
 import { StoreApp, classFor } from "./apps/agent-apps.js";
+import { patchAppStore, syncStoreListing } from "./store-patch.js";
 
 const SW = "smartphone-widget";
 const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
@@ -26,6 +27,14 @@ Hooks.once("init", () => {
         name: "Needs a signal", hint: "Z-Store and Data Pool apps need the phone to have signal (CitiNet).",
         scope: "world", config: true, type: Boolean, default: true,
     });
+    game.settings.register(MODULE_ID, "listInStore", {
+        name: "Sell apps in the phone's App Store", hint: "List the Agent apps in the Smartphone Widget's own App Store with their prices. Buying one charges the phone's bank account.",
+        scope: "world", config: true, type: Boolean, default: true, onChange: () => syncStoreListing(),
+    });
+    game.settings.register(MODULE_ID, "zStore", {
+        name: "Also add the Z-Store app", hint: "A separate store app with full app descriptions. Off: apps are sold only in the phone's App Store.",
+        scope: "world", config: true, type: Boolean, default: false, requiresReload: true,
+    });
     game.settings.register(MODULE_ID, "priceOverrides", { scope: "world", config: false, type: Object, default: {} });
     game.settings.registerMenu(MODULE_ID, "manage", {
         name: "Agent apps", label: "Manage apps & prices", hint: "Give or take apps from a phone for free, and change Z-Store prices.",
@@ -36,7 +45,8 @@ Hooks.once("init", () => {
 Hooks.once("setup", () => {
     const api = game.modules.get(SW)?.api;
     if (!api?.registerApp) return console.error(`${MODULE_ID} | Smartphone Widget API not found.`);
-    api.registerApp({ id: STORE_ID, name: "Z-Store", icon: "fas fa-store", color: "#ff3d6e", category: "utility", appClass: StoreApp, defaultInstalled: true });
+    if (game.settings.get(MODULE_ID, "zStore")) api.registerApp({ id: STORE_ID, name: "Z-Store", icon: "fas fa-store", color: "#ff3d6e", category: "utility", appClass: StoreApp, defaultInstalled: true });
+    patchAppStore();
     for (const a of CATALOG) {
         api.registerApp({ id: appId(a.key), name: a.name, icon: a.icon, color: a.color, category: a.kind === "flavor" || a.kind === "roach" ? "game" : "utility", appClass: classFor(a), defaultInstalled: !!a.preinstalled });
     }
@@ -46,6 +56,7 @@ Hooks.once("ready", () => {
     const api = game.modules.get(SW)?.api;
     if (!api?.SmartphoneSocket) return;
     initServer(api.SmartphoneSocket);
+    syncStoreListing();
     Hooks.on("createItem", (i) => { if (i.pack === "world.companion-items") resetItemIndex(); });
 });
 

@@ -47,3 +47,4 @@
 .cpra-link { color: var(--cpra-accent); text-decoration: underline dotted; cursor: pointer; }
 table.cpra-manage { width: 100%; margin-top: 8px; }
 table.cpra-manage td, table.cpra-manage th { padding: 2px 4px; }
+.cpra-confirm { max-height: 50vh; overflow-y: auto; }

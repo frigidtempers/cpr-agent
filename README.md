@@ -2,10 +2,11 @@
 
 Turns GlitchSmith's **Smartphone Widget** into a Cyberpunk RED Agent.
 
-- **Z-Store** (installed on every phone): buy Agent apps with the phone's bank balance. The GM's client checks the
-  price, charges the phone's primary bank account (Smartphone Widget banking), installs the app on that phone only, and
-  (optional) adds the matching Agent App item from the *Companion Items* compendium to the character's sheet.
-  Purchased apps stay out of the widget's own free App Store.
+- **Sold in the phone's own App Store**: the Agent apps are listed in the Smartphone Widget's App Store with their
+  prices on the buttons. Tapping one shows its description and price; confirming has the GM's client charge the phone's
+  primary bank account (Smartphone Widget banking), install the app on that phone, and (optional) add the matching Agent
+  App item from the *Companion Items* compendium to the character's sheet. An optional separate **Z-Store** app does the
+  same with full descriptions.
 - **Data Pool apps**: *Ask Alex Anything* (search, pre-installed), *The Garden* (browse, free) and *Big SAAI*
   (search, paid) read a searchable wiki: corporations, gangs, Night City 2045 factions, people and places of
   interest and critical injuries, with links between entries.
