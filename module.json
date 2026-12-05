@@ -2,7 +2,7 @@
   "id": "cpr-agent",
   "title": "Cyberpunk RED Agent (for Smartphone Widget)",
   "description": "Turns GlitchSmith's Smartphone Widget into a Cyberpunk RED Agent: a Z-Store where characters buy Agent apps with their phone's bank balance, working apps (Ask Alex Anything, The Garden, Big SAAI, HusTool, WatchBox, scanners and more) and a Data Pool wiki read from the GM's private Companion data file.",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "authors": [
     {
       "name": "frigidtempers"
@@ -10,7 +10,8 @@
   ],
   "compatibility": {
     "minimum": "13",
-    "verified": "14"
+    "verified": "14",
+    "maximum": "14"
   },
   "esmodules": [
     "scripts/main.js"
@@ -22,20 +23,14 @@
     "requires": [
       {
         "id": "smartphone-widget",
-        "type": "module",
-        "compatibility": {}
-      }
-    ],
-    "recommends": [
-      {
-        "id": "cpr-companion-importer-dmbank",
-        "type": "module",
-        "compatibility": {}
+        "type": "module"
       }
     ]
   },
   "socket": true,
   "url": "https://github.com/frigidtempers/cpr-agent",
   "manifest": "https://raw.githubusercontent.com/frigidtempers/cpr-agent/main/module.json",
-  "download": "https://raw.githubusercontent.com/frigidtempers/cpr-agent/main/dist/cpr-agent.zip"
+  "download": "https://github.com/frigidtempers/cpr-agent/raw/main/dist/cpr-agent.zip",
+  "readme": "README.md",
+  "bugs": "https://github.com/frigidtempers/cpr-agent/issues"
 }
