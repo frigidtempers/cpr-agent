@@ -1,5 +1,7 @@
 # Cyberpunk RED Agent (for Smartphone Widget)
 
+Module ID: `cpr-smartphone-agent`. Manifest: `https://raw.githubusercontent.com/frigidtempers/cpr-agent/main/module.json`
+
 Turns GlitchSmith's **Smartphone Widget** into a Cyberpunk RED Agent.
 
 - **Sold in the phone's own App Store**: the Agent apps are listed in the Smartphone Widget's App Store with their

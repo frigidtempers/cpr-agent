@@ -1,7 +1,7 @@
 // The Agent apps the Z-Store sells. Names and prices are from Interface RED Volume 5, Going Quiet, Mixing Drinks
 // Changing Lives and Interface RED 4. Descriptions come from the Companion Items compendium (private data).
 
-export const MODULE_ID = "cpr-agent";
+export const MODULE_ID = "cpr-smartphone-agent";
 export const STORE_ID = "cpra-store";
 
 // kind: what the app does when opened (see apps/agent-apps.js)
