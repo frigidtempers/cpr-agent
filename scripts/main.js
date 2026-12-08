@@ -1,5 +1,5 @@
 import { MODULE_ID, STORE_ID, CATALOG, appId, priceOf, resetItemIndex } from "./catalog.js";
-import { initServer, getSocket, installedOn } from "./server.js";
+import { initServer, getSocket, installedOn, roachTick } from "./server.js";
 import { StoreApp, classFor } from "./apps/agent-apps.js";
 import { patchAppStore, syncStoreListing } from "./store-patch.js";
 
@@ -36,9 +36,28 @@ Hooks.once("init", () => {
         scope: "world", config: true, type: Boolean, default: false, requiresReload: true,
     });
     game.settings.register(MODULE_ID, "priceOverrides", { scope: "world", config: false, type: Object, default: {} });
+    game.settings.register(MODULE_ID, "roachMinBet", {
+        name: "Roach Race minimum bet", hint: "Smallest solo or multiplayer bet, in eb.",
+        scope: "world", config: true, type: Number, default: 1,
+    });
+    game.settings.register(MODULE_ID, "roachMaxBet", {
+        name: "Roach Race maximum bet", hint: "Largest solo or multiplayer bet, in eb.",
+        scope: "world", config: true, type: Number, default: 100,
+    });
+    game.settings.register(MODULE_ID, "roachPoolPayouts", {
+        name: "Roach Race uses shared pools", hint: "On: multiplayer winners split the whole betting pool. Off: winners are paid at the roach's house odds. A single backer of the winner is always paid at house odds.",
+        scope: "world", config: true, type: Boolean, default: true,
+    });
+    game.settings.register(MODULE_ID, "roachRoom", { scope: "world", config: false, type: Object, default: {} });
+    game.settings.register(MODULE_ID, "roachSolos", { scope: "world", config: false, type: Object, default: {} });
+    game.settings.register(MODULE_ID, "roachPayouts", { scope: "world", config: false, type: Array, default: [] });
     game.settings.registerMenu(MODULE_ID, "manage", {
         name: "Agent apps", label: "Manage apps & prices", hint: "Give or take apps from a phone for free, and change Z-Store prices.",
         icon: "fas fa-mobile-screen", type: ManageMenu, restricted: true,
+    });
+    game.settings.registerMenu(MODULE_ID, "roachPayoutsMenu", {
+        name: "Roach Race payouts", label: "Review pending payouts", hint: "Approve or reject solo and multiplayer Roach Race winnings.",
+        icon: "fas fa-horse", type: RoachPayoutMenu, restricted: true,
     });
 });
 
@@ -58,6 +77,12 @@ Hooks.once("ready", () => {
     initServer(api.SmartphoneSocket);
     syncStoreListing();
     Hooks.on("createItem", (i) => { if (i.pack === "world.companion-items") resetItemIndex(); });
+    if (game.user.isGM) {
+        window.setInterval(() => {
+            if (game.users.activeGM?.id !== game.user.id) return;
+            roachTick().catch((e) => console.warn(`${MODULE_ID} | Roach Race tick failed`, e));
+        }, 1000);
+    }
 });
 
 // ------------------------------------------------------------------------------- GM: manage apps & prices
@@ -104,4 +129,51 @@ async function openManager() {
         if (!want && has) await socket.executeAsGM("revoke", { phoneId, key: a.key });
     }
     ui.notifications.info("Agent apps updated.");
+}
+
+// ------------------------------------------------------------------------------- GM: Roach Race payouts
+class RoachPayoutMenu extends foundry.applications.api.ApplicationV2 {
+    async render() { await openRoachPayouts(); return this; }
+}
+
+async function openRoachPayouts() {
+    const socket = getSocket();
+    if (!socket) return ui.notifications.warn("The phone socket isn't ready yet.");
+    const data = await socket.executeAsGM("roachPayouts").catch(() => null);
+    if (!data?.success) return ui.notifications.warn(data?.error || "Couldn't read the payout queue.");
+    const list = data.payouts || [];
+    if (!list.length) return ui.notifications.info("No Roach Race payouts are waiting.");
+    const rows = list.map((p) => `<tr data-row="${p.id}">
+        <td>${esc(p.actorName)}<br><small>${esc(p.label || "")}</small></td>
+        <td style="white-space:nowrap">${p.amount}eb${p.stake ? `<br><small>stake ${p.stake}eb</small>` : ""}</td>
+        <td>${p.ready ? `<button type="button" data-pay="${p.id}">Approve</button> <button type="button" data-reject="${p.id}">Reject</button>` : `<span class="cpra-foot">settling</span>`}</td>
+    </tr>`).join("");
+    const content = `<p>Approving pays the winnings into the character's phone bank. Rejecting refunds the original stake.</p>
+        <div style="display:flex;gap:6px;margin-bottom:6px"><button type="button" data-pay-all>Approve all ready</button>
+        <button type="button" data-reject-all>Reject all</button></div>
+        <div class="cpra-confirm"><table class="cpra-manage"><thead><tr><th>Character / payout</th><th>Amount</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    await foundry.applications.api.DialogV2.wait({
+        window: { title: "Roach Race payouts" }, position: { width: 580 }, content,
+        buttons: [{ action: "close", label: "Close", default: true }],
+        render: (ev, dialog) => {
+            const root = dialog.element ?? ev?.target?.element;
+            const run = async (ids, action, button) => {
+                if (!ids.length) return ui.notifications.info("Nothing to do.");
+                button.disabled = true;
+                const res = await socket.executeAsGM(action, { ids }).catch(() => null);
+                if (res?.success) {
+                    ui.notifications.info(action === "roachApprovePayouts" ? "Payout approved." : "Payout rejected and stake refunded.");
+                    ids.forEach((id) => root.querySelector(`tr[data-row="${id}"]`)?.remove());
+                } else {
+                    ui.notifications.warn(res?.errors?.[0] || res?.error || "That payout could not be processed.");
+                    button.disabled = false;
+                }
+            };
+            root.querySelectorAll("[data-pay]").forEach((btn) => btn.addEventListener("click", () => run([btn.dataset.pay], "roachApprovePayouts", btn)));
+            root.querySelectorAll("[data-reject]").forEach((btn) => btn.addEventListener("click", () => run([btn.dataset.reject], "roachRejectPayouts", btn)));
+            root.querySelector("[data-pay-all]")?.addEventListener("click", (event) => run(list.filter((p) => p.ready).map((p) => p.id), "roachApprovePayouts", event.currentTarget));
+            root.querySelector("[data-reject-all]")?.addEventListener("click", (event) => run(list.map((p) => p.id), "roachRejectPayouts", event.currentTarget));
+        },
+        rejectClose: false,
+    }).catch(() => null);
 }

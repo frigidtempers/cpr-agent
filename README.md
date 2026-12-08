@@ -14,10 +14,13 @@ Turns GlitchSmith's **Smartphone Widget** into a Cyberpunk RED Agent.
   interest and critical injuries, with links between entries.
 - **Working apps**: BabelChat and ZPost open Messages, BangMe! opens Banking, HusTool rolls errands on the GM's side
   and pays 10eb into the bank, WatchBox arms/alerts with GM whispers, Brainwasher rolls therapy time, Handprint and
-  Retina Scanner save scans of a targeted token, Roach Race keeps a best score. Elftracker, Virtual Barbeque and
-  Shining Finger show their app page.
+  Retina Scanner save scans of a targeted token, and Roach Race is a playable betting game: solo races at house odds, a
+  shared multiplayer room with a 30-second betting window, and a free practice mode. Bets come from the phone's bank
+  and every payout waits in a GM approval queue. Elftracker, Virtual Barbeque and Shining Finger show their app page.
 - **GM tools**: Configure Settings → *Agent apps → Manage apps & prices* to give or take apps from any phone for free
-  and override prices.
+  and override prices. *Agent apps → Review pending payouts* approves Roach Race winnings into the bank or rejects them
+  and refunds the stake. The Roach Race minimum and maximum bets and the multiplayer pool/house payout mode are also
+  world settings.
 
 The GM must be online for purchases and errands (the widget's bank only accepts changes from the GM).
 

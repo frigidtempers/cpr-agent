@@ -48,3 +48,51 @@
 table.cpra-manage { width: 100%; margin-top: 8px; }
 table.cpra-manage td, table.cpra-manage th { padding: 2px 4px; }
 .cpra-confirm { max-height: 50vh; overflow-y: auto; }
+
+/* ----------------------------------------------------------------------------------------------- Roach Race */
+.cpra-wallet { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #151922; border: 1px solid #262c38; border-radius: 10px; padding: 8px 10px; margin: 6px 0; font-size: 12px; color: #9aa3b5; }
+.cpra-wallet b { color: #8ff0ae; }
+.cpra-payout-banner { display: flex; align-items: center; gap: 8px; width: 100%; margin: 6px 0; padding: 8px 10px; border: 1px solid #4a3b17; border-radius: 10px; background: #2b2412; color: #ffd479; cursor: pointer; font-size: 12px; text-align: left; }
+.cpra-payout-banner span { flex: 1; }
+.cpra-payout-banner b { background: #ffd479; color: #201a08; border-radius: 8px; padding: 2px 7px; font-size: 11px; }
+.cpra-roach-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 8px 0; }
+.cpra-roach { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 4px; border-radius: 10px; border: 1px solid #262c38; background: #151922; color: #e8ecf2; cursor: pointer; }
+.cpra-roach.sel { border-color: var(--roach); box-shadow: inset 0 0 0 1px var(--roach); background: #1b2130; }
+.cpra-roach:disabled { opacity: .55; cursor: default; }
+.cpra-roach i { color: var(--roach); font-size: 20px; }
+.cpra-roach b { font-size: 12px; }
+.cpra-roach small { color: #8b94a7; font-size: 10px; }
+.cpra-roach em { color: #ffd479; font-style: normal; font-size: 10px; }
+.cpra-stake { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 12px; color: #9aa3b5; }
+.cpra-stake input { flex: 1; min-width: 0; background: #171b23; border: 1px solid #262c38; border-radius: 8px; color: #e8ecf2; height: 30px; padding: 0 8px; }
+.cpra-odds { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 8px; margin: 8px 0; font-size: 11px; color: #8b94a7; }
+.cpra-odds div { display: flex; justify-content: space-between; background: #151922; border-radius: 6px; padding: 4px 8px; }
+.cpra-odds b { color: #e8ecf2; }
+.cpra-race { margin: 8px 0; background: #0a0c11; border: 1px solid #262c38; border-radius: 10px; padding: 8px; }
+.cpra-track { display: flex; flex-direction: column; gap: 5px; }
+.cpra-lane { display: flex; align-items: center; gap: 5px; }
+.cpra-lane-name { width: 44px; font-size: 10px; text-align: right; font-weight: 700; }
+.cpra-lane-track { position: relative; flex: 1; height: 18px; border-radius: 9px; background: repeating-linear-gradient(90deg, #141922 0 12px, #10141b 12px 24px); overflow: hidden; }
+.cpra-lane-odds { width: 24px; font-size: 10px; color: #8b94a7; text-align: right; }
+.cpra-horse { position: absolute; top: 50%; left: 0; transform: translateY(-50%); font-size: 14px; width: 22px; text-align: center; filter: drop-shadow(0 0 3px currentColor); transition: left .12s linear; }
+.cpra-horse.finished { animation: cpra-bounce .35s ease-in-out infinite alternate; }
+@keyframes cpra-bounce { from { transform: translateY(-50%) rotate(-4deg); } to { transform: translateY(-58%) rotate(4deg); } }
+.cpra-finish { position: absolute; right: 0; top: 0; bottom: 0; width: 5px; background: repeating-linear-gradient(0deg, #e8ecf2 0 4px, #111 4px 8px); opacity: .7; }
+.cpra-race-status { margin-top: 6px; text-align: center; font-size: 11px; color: #9aa3b5; }
+.cpra-multi-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; margin: 4px 0 6px; }
+.cpra-multi-head b { font-size: 14px; }
+.cpra-multi-head span { font-size: 11px; color: #9aa3b5; text-align: right; }
+.cpra-btn-row { display: flex; gap: 6px; margin: 6px 0; }
+.cpra-btn-row .cpra-cta { margin: 0; flex: 1; }
+.cpra-cta.small { padding: 5px 8px; font-size: 11px; width: auto; }
+.cpra-cta.danger { background: #7a1f2b; }
+.cpra-result-table { display: flex; flex-direction: column; gap: 3px; margin: 8px 0; }
+.cpra-result-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 8px; border-radius: 7px; background: #151922; font-size: 11px; }
+.cpra-result-row small { display: block; color: #8b94a7; font-size: 10px; }
+.cpra-result-row.win { background: #13361f; }
+.cpra-result-row.win > b { color: #8ff0ae; }
+.cpra-payout { display: flex; align-items: center; gap: 8px; padding: 8px; margin-bottom: 6px; background: #151922; border-radius: 10px; }
+.cpra-payout > .cpra-row-main { flex: 1; min-width: 0; }
+.cpra-payout .cpra-btn-row { margin: 0; flex-direction: column; }
+.cpra-payout .cpra-cta.small { width: 100%; }
+.cpra-linkbtn { background: none; border: none; color: var(--cpra-accent); padding: 0; cursor: pointer; text-decoration: underline dotted; font: inherit; }
