@@ -238,7 +238,7 @@ separately, so a single catalog price cannot express it).
     `+1 Local Expert (City)`.
 - Night City can be included free with the app to keep it useful out of the box.
 
-**Why this shape:** it reuses the Data Pool loader that Ask Alex / Garden already use, and the
+**Why this shape:** it reuses the Data Pool loader that Ask Alex Anything already uses, and the
 per-city purchase matches the book's "sold separately" rule.
 
 ### 3.4 NCPD Crime Database — `kind: "ncpd"` — effort M
