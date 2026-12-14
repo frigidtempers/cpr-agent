@@ -4,13 +4,15 @@
 export const MODULE_ID = "cpr-smartphone-agent";
 export const STORE_ID = "cpra-store";
 
-// kind: what the app does when opened (see apps/agent-apps.js)
+// kind: what the app does when opened (see apps/agent-apps.js).
+// target: the Smartphone Widget app a catalog entry installs and opens. BabelChat is the widget's Messages app,
+// BangMe! is Banking, and The Garden is Social, so they share one tile instead of adding a second launcher.
 export const CATALOG = [
     { key: "AskAlexAnything", name: "Ask Alex Anything", price: 0, icon: "fas fa-magnifying-glass", color: "#1f8fff", kind: "search", preinstalled: true, maker: "Ziggurat" },
-    { key: "BabelChat", name: "BabelChat", price: 0, icon: "fas fa-comments", color: "#7b5cff", kind: "open:messages", preinstalled: true, maker: "Ziggurat" },
-    { key: "TheGarden", name: "The Garden", price: 0, icon: "fas fa-seedling", color: "#2fbf71", kind: "browse", maker: "Ziggurat" },
-    { key: "ZPost", name: "ZPost", price: 0, icon: "fas fa-envelope", color: "#f0a020", kind: "open:messages", maker: "Ziggurat" },
-    { key: "BangMe", name: "BangMe!", price: 10, icon: "fas fa-money-bill-transfer", color: "#e8364f", kind: "open:banking", maker: "Eurobank" },
+    { key: "BabelChat", name: "BabelChat", price: 0, icon: "fas fa-comments", color: "#7b5cff", kind: "install", target: "messages", preinstalled: true, maker: "Ziggurat" },
+    { key: "TheGarden", name: "The Garden", price: 0, icon: "fas fa-seedling", color: "#2fbf71", kind: "install", target: "social", maker: "Ziggurat" },
+    { key: "ZPost", name: "ZPost", price: 0, icon: "fas fa-envelope", color: "#f0a020", kind: "flavor", maker: "Ziggurat" },
+    { key: "BangMe", name: "BangMe!", price: 10, icon: "fas fa-money-bill-transfer", color: "#e8364f", kind: "install", target: "banking", maker: "Eurobank" },
     { key: "BigSAAI", name: "Big SAAI", price: 100, icon: "fas fa-brain", color: "#0bb5c9", kind: "saai", maker: "Ziggurat" },
     { key: "Brainwasher", name: "Brainwasher", price: 50, monthly: true, icon: "fas fa-couch", color: "#9b6bd6", kind: "therapy", maker: "No/Brainer" },
     { key: "HusTool", name: "HusTool", price: 20, icon: "fas fa-person-running", color: "#f26b1d", kind: "hustool", maker: "No/Brainer" },
@@ -26,6 +28,9 @@ export const CATALOG = [
 export const appId = (key) => `cpra-${key}`;
 export const byKey = (key) => CATALOG.find((a) => a.key === key);
 export const byAppId = (id) => CATALOG.find((a) => appId(a.key) === id);
+
+/** The widget app an entry installs and opens: a built-in (messages/banking/social) or its own cpra- app. */
+export const installId = (app) => app.target ?? appId(app.key);
 
 /** Price for an app: GM override setting, else the catalog price. */
 export function priceOf(app) {

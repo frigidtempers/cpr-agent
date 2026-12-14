@@ -1,5 +1,5 @@
-import { MODULE_ID, STORE_ID, CATALOG, appId, priceOf, resetItemIndex } from "./catalog.js";
-import { initServer, getSocket, installedOn, roachTick } from "./server.js";
+import { MODULE_ID, STORE_ID, CATALOG, appId, installId, priceOf, resetItemIndex } from "./catalog.js";
+import { initServer, getSocket, installedOn, roachTick, migrateLegacyAliases } from "./server.js";
 import { StoreApp, classFor } from "./apps/agent-apps.js";
 import { patchAppStore, syncStoreListing } from "./store-patch.js";
 
@@ -36,6 +36,7 @@ Hooks.once("init", () => {
         scope: "world", config: true, type: Boolean, default: false, requiresReload: true,
     });
     game.settings.register(MODULE_ID, "priceOverrides", { scope: "world", config: false, type: Object, default: {} });
+    game.settings.register(MODULE_ID, "aliasVersion", { scope: "world", config: false, type: Number, default: 0 });
     game.settings.register(MODULE_ID, "roachMinBet", {
         name: "Roach Race minimum bet", hint: "Smallest solo or multiplayer bet, in eb.",
         scope: "world", config: true, type: Number, default: 1,
@@ -67,15 +68,17 @@ Hooks.once("setup", () => {
     if (game.settings.get(MODULE_ID, "zStore")) api.registerApp({ id: STORE_ID, name: "Z-Store", icon: "fas fa-store", color: "#ff3d6e", category: "utility", appClass: StoreApp, defaultInstalled: true });
     patchAppStore();
     for (const a of CATALOG) {
+        if (a.target) continue; // built-in Messages / Banking / Social are already registered by the widget
         api.registerApp({ id: appId(a.key), name: a.name, icon: a.icon, color: a.color, category: a.kind === "flavor" || a.kind === "roach" ? "game" : "utility", appClass: classFor(a), defaultInstalled: !!a.preinstalled });
     }
 });
 
-Hooks.once("ready", () => {
+Hooks.once("ready", async () => {
     const api = game.modules.get(SW)?.api;
     if (!api?.SmartphoneSocket) return;
     initServer(api.SmartphoneSocket);
-    syncStoreListing();
+    await applyAgentReskin();
+    await syncStoreListing();
     Hooks.on("createItem", (i) => { if (i.pack === "world.companion-items") resetItemIndex(); });
     if (game.user.isGM) {
         window.setInterval(() => {
@@ -84,6 +87,37 @@ Hooks.once("ready", () => {
         }, 1000);
     }
 });
+
+/** One-time Cyberpunk reskin: the widget's Messages/Banking/Social apps become BabelChat, BangMe! and The Garden.
+ *  Existing custom names and icons are kept, and old launcher installs are moved to the built-in apps. */
+const RESKIN = {
+    messages: { name: "BabelChat", icon: "fas fa-comments" },
+    banking: { name: "BangMe!", icon: "fas fa-money-bill-transfer" },
+    social: { name: "The Garden", icon: "fas fa-seedling" },
+};
+
+async function applyAgentReskin() {
+    if (!game.user.isGM || (game.users.activeGM && game.users.activeGM.id !== game.user.id)) return;
+    if ((game.settings.get(MODULE_ID, "aliasVersion") || 0) >= 1) return;
+    const names = { ...(game.settings.get(SW, "app-names") || {}) };
+    const icons = { ...(game.settings.get(SW, "app-icons") || {}) };
+    for (const [id, skin] of Object.entries(RESKIN)) {
+        if (!names[id]) names[id] = skin.name;
+        if (!icons[id]) icons[id] = skin.icon;
+    }
+    await game.settings.set(SW, "app-names", names);
+    await game.settings.set(SW, "app-icons", icons);
+    let moved;
+    try {
+        moved = await migrateLegacyAliases();
+    } catch (e) {
+        console.warn(`${MODULE_ID} | Couldn't move legacy app installs; will retry on the next load.`, e);
+        return;
+    }
+    if (moved === null) return; // the widget's install store isn't ready yet
+    await game.settings.set(MODULE_ID, "aliasVersion", 1);
+    if (moved.length) console.info(`${MODULE_ID} | Moved legacy app installs on ${moved.length} phone(s) to the widget's built-in apps.`);
+}
 
 // ------------------------------------------------------------------------------- GM: manage apps & prices
 class ManageMenu extends foundry.applications.api.ApplicationV2 {
@@ -100,7 +134,7 @@ async function openManager() {
         const inst = new Set(installedOn(phoneId));
         return CATALOG.map((a) => `<tr><td><i class="${a.icon}"></i> ${esc(a.name)}</td>
             <td><input type="number" min="0" name="price-${a.key}" value="${overrides[a.key] ?? ""}" placeholder="${a.price}" style="width:5em"></td>
-            <td style="text-align:center"><input type="checkbox" name="have-${a.key}" ${inst.has(appId(a.key)) || a.preinstalled ? "checked" : ""} ${a.preinstalled ? "disabled" : ""}></td></tr>`).join("");
+            <td style="text-align:center"><input type="checkbox" name="have-${a.key}" ${inst.has(installId(a)) || a.preinstalled ? "checked" : ""} ${a.preinstalled ? "disabled" : ""}></td></tr>`).join("");
     };
     const content = `<p>Prices: blank uses the book price. Ticking an app installs it on that phone for free; unticking removes it.</p>
         <label>Phone <select name="phone">${phoneOpts}</select></label>
@@ -124,7 +158,7 @@ async function openManager() {
     const socket = getSocket();
     for (const a of CATALOG) {
         if (a.preinstalled) continue;
-        const want = !!result[`have-${a.key}`], has = inst.has(appId(a.key));
+        const want = !!result[`have-${a.key}`], has = inst.has(installId(a));
         if (want && !has) await socket.executeAsGM("grant", { phoneId, key: a.key });
         if (!want && has) await socket.executeAsGM("revoke", { phoneId, key: a.key });
     }

@@ -1,7 +1,8 @@
-// The phone apps: the Z-Store, the Data Pool apps (Ask Alex Anything, The Garden, Big SAAI) and the smaller tools.
+// The phone apps: the Z-Store, Ask Alex Anything (the Data Pool netcrawler), Big SAAI's upgrade screen and the
+// smaller tools.
 import { BaseApp } from "../../../smartphone-widget/scripts/apps/BaseApp.js";
 import { SignalManager } from "../../../smartphone-widget/scripts/core/SignalManager.js";
-import { MODULE_ID, CATALOG, appId, byAppId, priceOf, compendiumItem, STORE_ID } from "../catalog.js";
+import { MODULE_ID, CATALOG, appId, installId, byAppId, priceOf, compendiumItem, STORE_ID } from "../catalog.js";
 import { getSocket, installedOn } from "../server.js";
 import { loadDataPool, searchDataPool, renderBody } from "../datapool.js";
 import { ROACHES, buildRace, makeSeed, progressAt, roachById } from "../race.js";
@@ -46,7 +47,7 @@ export class StoreApp extends AgentBase {
         const isMaster = this.phoneId === "gm-master-phone";
         if (this.detail) return this.renderDetail(installed, isMaster);
         const rows = await Promise.all(CATALOG.map(async (a) => {
-            const owned = isMaster || installed.has(appId(a.key)) || (a.preinstalled && this.isDefault(a));
+            const owned = isMaster || installed.has(installId(a)) || (a.preinstalled && this.isDefault(a));
             const price = priceOf(a);
             return `<div class="cpra-row" data-act="open" data-key="${a.key}">
                 <span class="cpra-icon" style="background:${a.color}"><i class="${a.icon}"></i></span>
@@ -61,11 +62,11 @@ export class StoreApp extends AgentBase {
     }
     isDefault(a) {
         const defaults = game.settings.get("smartphone-widget", "default-installed-apps");
-        return Array.isArray(defaults) && defaults.includes(appId(a.key));
+        return Array.isArray(defaults) && defaults.includes(installId(a));
     }
     async renderDetail(installed, isMaster) {
         const a = this.detail;
-        const owned = isMaster || installed.has(appId(a.key)) || (a.preinstalled && this.isDefault(a));
+        const owned = isMaster || installed.has(installId(a)) || (a.preinstalled && this.isDefault(a));
         const item = await compendiumItem(a);
         const desc = item?.system?.description?.value || `<p>${esc(a.name)} by ${esc(a.maker || "an indie dev")}.</p>`;
         const price = priceOf(a);
@@ -84,7 +85,7 @@ export class StoreApp extends AgentBase {
     async onAction(act, el) {
         if (act === "back") { if (this.detail) { this.detail = null; return this.render(); } return this.handleBack(); }
         if (act === "open") { this.detail = CATALOG.find((a) => a.key === el.dataset.key); return this.render(); }
-        if (act === "launch") return this.widget.switchApp(appId(this.detail.key));
+        if (act === "launch") return this.widget.switchApp(installId(this.detail));
         if (act === "buy") {
             if (this.busy) return;
             this.busy = true; this.render();
@@ -98,11 +99,11 @@ export class StoreApp extends AgentBase {
     }
 }
 
-// ------------------------------------------------------------------------------------------- Data Pool apps
+// ------------------------------------------------------------------------------------------- Ask Alex Anything
 export class DataPoolApp extends AgentBase {
-    static mode = "search"; // search | browse | saai
     constructor(widget) { super(widget); this.view = { kind: "home" }; this.stack = []; this.query = ""; }
     get def() { return byAppId(this.registeredAppId) ?? CATALOG[0]; }
+    get bigSaai() { return this.phoneId === "gm-master-phone" || installedOn(this.phoneId).includes(appId("BigSAAI")); }
     async render() {
         const d = this.def;
         if (noSignal()) return this.updateContent(this.offline(d.name, d.color, d.icon));
@@ -110,8 +111,8 @@ export class DataPoolApp extends AgentBase {
         if (dp.missing) return this.updateContent(this.frame(d.name, `<div class="cpra-empty"><i class="fas fa-database"></i><p>The Data Pool isn't reachable. (GM: upload the cpr-companion-data zip with datapool.json.)</p></div>`, { color: d.color, icon: d.icon }));
         const v = this.view;
         const back = this.stack.length > 0;
-        const searchBar = `<div class="cpra-search"><i class="fas fa-magnifying-glass"></i><input type="text" data-act="search" placeholder="${this.constructor.mode === "browse" ? "Search The Garden" : "Ask Alex anything…"}" value="${esc(this.query)}"></div>`;
-        const saai = this.constructor.mode === "saai" ? `<div class="cpra-badge">SAAI-enhanced · Library Search +3 with this Agent</div>` : "";
+        const searchBar = `<div class="cpra-search"><i class="fas fa-magnifying-glass"></i><input type="text" data-act="search" placeholder="Ask Alex anything…" value="${esc(this.query)}"></div>`;
+        const saai = `<div class="cpra-badge">Agent SAAI · Library Search ${this.bigSaai ? "+3 (Big SAAI)" : "+2"}</div>`;
         let body = "";
         if (v.kind === "home") {
             const counts = Object.fromEntries(dp.sections.map((s) => [s.id, dp.entries.filter((e) => e.section === s.id).length]));
@@ -154,13 +155,32 @@ export class DataPoolApp extends AgentBase {
         if (act === "search") { this.query = el.value.trim(); if (this.query) { this.focusSearch = true; this.go({ kind: "results", q: this.query }); } }
     }
 }
-export class AskAlexApp extends DataPoolApp { static mode = "search"; }
-export class GardenApp extends DataPoolApp { static mode = "browse"; }
-export class BigSaaiApp extends DataPoolApp { static mode = "saai"; }
+export class AskAlexApp extends DataPoolApp {}
+
+export class BigSaaiApp extends AgentBase {
+    // An add-on, not a second netcrawler: it only reports whether the Agent's SAAI bonus is upgraded.
+    async render() {
+        const d = byAppId(this.registeredAppId);
+        if (noSignal()) return this.updateContent(this.offline(d.name, d.color, d.icon));
+        const item = await compendiumItem(d);
+        const active = this.phoneId === "gm-master-phone" || installedOn(this.phoneId).includes(appId("BigSAAI"));
+        this.updateContent(this.frame(d.name, `
+            <div class="cpra-hero"><span class="cpra-icon big" style="background:${d.color}"><i class="${d.icon}"></i></span>
+                <div><b>${esc(d.name)}</b><small>Agent SAAI upgrade</small></div></div>
+            <div class="cpra-badge">${active ? "Installed · Library Search +3" : "Not installed · Library Search +2"}</div>
+            <div class="cpra-desc">${item?.system?.description?.value ?? "<p>This Ziggurat add-on enhances your Agent's SAAI, improving results and speed. While installed, your Agent grants a +3 to Library Search instead of +2. It also tracks your Agent usage and quietly reports on you to Ziggurat.</p>"}</div>
+            <button class="cpra-cta" data-act="ask">Open Ask Alex Anything</button>
+            <p class="cpra-foot">Big SAAI is an add-on, not a second netcrawler.</p>`, { color: d.color, icon: d.icon }));
+    }
+    async onAction(act) {
+        if (act === "ask") return this.widget.switchApp(appId("AskAlexAnything"));
+        return super.onAction(act);
+    }
+}
 
 // ------------------------------------------------------------------------------------------- small apps
 export class LauncherApp extends AgentBase {
-    // BabelChat / ZPost open Messages, BangMe! opens Banking.
+    // Kept for catalog entries whose kind is "open:<widget app>": open that app instead of drawing a screen.
     async render() {
         const d = byAppId(this.registeredAppId);
         const target = d.kind.split(":")[1];
@@ -756,7 +776,6 @@ export class ScannerApp extends AgentBase {
 /** Which class each catalog entry uses. */
 export function classFor(app) {
     if (app.key === "AskAlexAnything") return AskAlexApp;
-    if (app.key === "TheGarden") return GardenApp;
     if (app.key === "BigSAAI") return BigSaaiApp;
     if (app.kind.startsWith("open:")) return LauncherApp;
     if (app.kind === "hustool") return HusToolApp;

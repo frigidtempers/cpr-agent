@@ -22,14 +22,14 @@ openable but only shows a description; **Missing** = not in the catalog at all.
 |---|-----|------|--------|------------------|
 | 1 | 4Tify | 100eb (Premium) | BC 13 | **Missing** |
 | 2 | Ask Alex Anything | 0eb | AAA 7 / IR5 29 | **Done** (`search`) |
-| 3 | BabelChat | 0eb | AAA 7 / IR5 29 | **Done** (opens Messages) |
-| 4 | BangMe! | 10eb | AAA 7 / IR5 29 | **Done** (opens Banking) |
-| 5 | Big SAAI | 100eb | AAA 7 / IR5 29 | **Done** (`saai` Data Pool mode) |
+| 3 | BabelChat | 0eb | AAA 7 / IR5 29 | **Done** (reskins Messages) |
+| 4 | BangMe! | 10eb | AAA 7 / IR5 29 | **Done** (reskins Banking) |
+| 5 | Big SAAI | 100eb | AAA 7 / IR5 29 | **Done** (SAAI upgrade: +3 Library Search) |
 | 6 | Brainwasher | 50eb/month | AAA 7 / IR5 29 | **Done** (`therapy` roll) |
 | 7 | Digital Gladiator | 20eb | BC 12 / Sego 5 | **Missing** |
 | 8 | Elflines Online | 50eb | Elf1 5 / IR1 44 | **Missing** |
 | 9 | Elflines Online Elftracker | 50eb | AAA 8 / IR5 30 | **Flavor** |
-| 10 | The Garden | 0eb | AAA 8 / IR5 30 | **Done** (`browse` Data Pool mode) |
+| 10 | The Garden | 0eb | AAA 8 / IR5 30 | **Done** (reskins Social) |
 | 11 | Handprint Scanner | 20eb | GQ 6 | **Done** (`scan:handprint`) |
 | 12 | HusTool | 20eb | AAA 8 / IR5 30 | **Done** (`hustool` errand) |
 | 13 | NCPD Crime Database | 500eb | BC 13 | **Missing** |
@@ -43,7 +43,7 @@ openable but only shows a description; **Missing** = not in the catalog at all.
 | 21 | Trauma Team MedScan | 20eb | BC 14 | **Missing** |
 | 22 | WatchBox | 50eb | AAA 8 / IR5 30 | **Done** (`watchbox`) |
 | 23 | Ziggurat City Database | 100eb | BC 14 | **Missing** |
-| 24 | ZPost | 0eb | AAA 8 / IR5 31 | **Done** (opens Messages) |
+| 24 | ZPost | 0eb | AAA 8 / IR5 31 | **Flavor** (email; no mail screen yet) |
 
 Abbreviations: AAA = *All About Agents* (reprinted in Interface RED 5 pp. 26-32; IR5 printed page =
 physical page - 1), BC = *Black Chrome*, GQ = *Going Quiet*, Sego = *Segotari Power*, Mix = *Mixing
@@ -140,9 +140,12 @@ Frankenberg), and Tactical Overwatch (Tactics: Boots on the Ground). These are r
 not software, but they are ideal fodder for chat-card helpers.
 
 ### Already-implemented apps (for reference)
-- **Ask Alex Anything / The Garden / Big SAAI** — one `DataPoolApp` with `search` / `browse` /
-  `saai` modes.
-- **BabelChat / ZPost** — `LauncherApp` -> Messages; **BangMe!** -> Banking.
+- **Ask Alex Anything** — `DataPoolApp` search over the local CitiNet/Data Pool.
+- **Big SAAI** — upgrade status page; its install switches Ask Alex's SAAI badge from +2 to +3
+  Library Search. It is not a second browser.
+- **BabelChat / BangMe! / The Garden** — the widget's built-in Messages / Banking / Social apps,
+  renamed once by the module and sold as installs (`target` entries), so each has one tile.
+- **ZPost** — flavor page for the email app; the widget has no mail screen yet.
 - **HusTool** — errand roll, 10eb paid by the GM.
 - **WatchBox** — arm/disarm room alarm flag.
 - **Brainwasher** — therapy roll (even = day early, odd = day late).

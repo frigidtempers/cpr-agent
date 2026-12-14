@@ -7,6 +7,8 @@ import { getSocket } from "./server.js";
 const SW = "smartphone-widget";
 const esc = (s) => foundry.utils.escapeHTML(String(s ?? ""));
 const priceLabel = (app) => { const p = priceOf(app); return p ? `${p}eb${app.monthly ? "/mo" : ""}` : "Free"; };
+/** The catalog entry for a widget app id: a module app (cpra-*) or a built-in it reskins (messages/banking/social). */
+const defFor = (id) => byAppId(id) ?? CATALOG.find((a) => a.target === id);
 
 export function patchAppStore() {
     const proto = AppStoreApp?.prototype;
@@ -16,9 +18,10 @@ export function patchAppStore() {
     const origItem = proto.renderAppItem;
     proto.renderAppItem = function (app, isHorizontal) {
         let html = origItem.call(this, app, isHorizontal);
-        const def = byAppId(app.id);
+        const def = defFor(app.id);
         if (!def) return html;
-        const owned = this.installedApps?.includes(app.id);
+        const defaults = game.settings.get(SW, "default-installed-apps") || [];
+        const owned = this.installedApps?.includes(app.id) || defaults.includes(app.id);
         html = html.replace(/(<span class="app-category">)([^<]*)(<\/span>)/, `$1$2 · ${esc(def.maker || "Agent App")}$3`);
         if (!owned) {
             const get = game.i18n.localize("SMARTPHONE.apps.appstore.get");
@@ -29,7 +32,7 @@ export function patchAppStore() {
 
     const origInstall = proto.installApp;
     proto.installApp = async function (id, ...rest) {
-        const def = byAppId(id);
+        const def = defFor(id);
         const phoneId = this.widget.currentPhoneId;
         if (!def || phoneId === "gm-master-phone") return origInstall.call(this, id, ...rest);
         if (this.installedApps?.includes(id)) return true;
@@ -70,8 +73,11 @@ export function patchAppStore() {
 export async function syncStoreListing() {
     if (!game.user.isGM || game.users.activeGM?.id !== game.user.id) return;
     const want = game.settings.get(MODULE_ID, "listInStore");
-    const ids = CATALOG.map((a) => appId(a.key));
+    const ownedIds = CATALOG.filter((a) => !a.target).map((a) => appId(a.key));
+    const targetIds = CATALOG.filter((a) => a.target).map((a) => a.target);
     const enabled = game.settings.get(SW, "appstore-enabled-apps") || [];
-    const next = want ? [...new Set([...enabled, ...ids])] : enabled.filter((id) => !ids.includes(id));
+    // Turn the module's own apps on and off with the setting, and make sure the built-in apps it reskins are
+    // listed while it is on. Turning the setting off leaves the built-ins alone: the GM may have enabled them.
+    const next = want ? [...new Set([...enabled, ...ownedIds, ...targetIds])] : enabled.filter((id) => !ownedIds.includes(id));
     if (next.length !== enabled.length || next.some((id, i) => id !== enabled[i])) await game.settings.set(SW, "appstore-enabled-apps", next);
 }

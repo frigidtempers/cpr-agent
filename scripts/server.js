@@ -1,7 +1,7 @@
 // GM-side purchase / grant / payout handlers. Players' phones call these through the widget's socket helper; the
 // Smartphone Widget's banking API and installed-app store only accept changes from the GM.
 
-import { MODULE_ID, CATALOG, appId, byKey, priceOf, compendiumItem } from "./catalog.js";
+import { MODULE_ID, CATALOG, appId, installId, byKey, priceOf, compendiumItem } from "./catalog.js";
 import { buildRace, makeSeed, roachById, ROACHES, RACE_MS } from "./race.js";
 import { InstalledAppStore } from "../../smartphone-widget/scripts/utils/installedAppStore.js";
 
@@ -86,7 +86,7 @@ async function purchase({ phoneId, key }, user) {
     const { phone, actor } = phoneInfo(phoneId);
     if (!phone) return { success: false, error: "That phone doesn't exist." };
     if (!canUse(user, actor)) return { success: false, error: "You don't own that phone." };
-    const wid = appId(key);
+    const wid = installId(app);
     if (installedOn(phoneId).includes(wid)) return { success: true, already: true };
 
     const price = priceOf(app);
@@ -121,14 +121,31 @@ async function grant({ phoneId, key }, user) {
     if (!user?.isGM) return { success: false, error: "GM only." };
     const app = byKey(key);
     const { actor } = phoneInfo(phoneId);
-    const res = await installSilently(phoneId, appId(key));
+    const res = await installSilently(phoneId, installId(app));
     if (res?.success) await addSheetItem(actor, app);
     return res;
 }
 
 async function revoke({ phoneId, key }, user) {
     if (!user?.isGM) return { success: false, error: "GM only." };
-    return InstalledAppStore.uninstallApp({ phoneId, appId: appId(key) }, game.user);
+    const app = byKey(key);
+    return InstalledAppStore.uninstallApp({ phoneId, appId: installId(app) }, game.user);
+}
+
+/** One-time move from the old launcher apps (cpra-BabelChat / cpra-BangMe / cpra-TheGarden) to the widget's
+ *  built-in Messages / Banking / Social apps, so existing owners keep what they paid for. */
+export async function migrateLegacyAliases() {
+    if (!InstalledAppStore.isInstalled) return null; // the widget installs its store on ready; try again next load
+    const phones = [];
+    for (const [phoneId, apps] of Object.entries(InstalledAppStore.get())) {
+        for (const app of CATALOG) {
+            if (!app.target || !apps.includes(appId(app.key))) continue;
+            if (!apps.includes(app.target)) await installSilently(phoneId, app.target);
+            await InstalledAppStore.uninstallApp({ phoneId, appId: appId(app.key) }, game.user);
+            phones.push(phoneId);
+        }
+    }
+    return [...new Set(phones)];
 }
 
 /** HusTool: the GM's client rolls the errand (1d10, Interface RED 5) and pays 10eb on 2-10. One errand per
